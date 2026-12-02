@@ -67,6 +67,7 @@ interface FieldErrors {
   types?: string;
   websiteUrl?: string;
   seasonalHours?: string;
+  priceTabs?: string;
 }
 
 export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, prefillCountry, prefillCity, initialData, initialCoordinates, editingAttractionId, token }: NewAttractionModalProps) {
@@ -152,6 +153,7 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [typesOpen, setTypesOpen] = useState(false);
+  const [priceOpen, setPriceOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -263,9 +265,22 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
     setSeasonalHours((prev) => prev.map((entry) => (entry.id === id ? { ...entry, hours } : entry)));
   }
 
+  // Every price tab must be named (the placeholder only shows once the name is cleared),
+  // and names must be unique — tabs are grouped by name when saved/read back, so two tabs
+  // with the same name would silently merge into one.
+  function priceTabsError(): string | undefined {
+    if (isEditingResidence) return undefined;
+    const names = priceTabs.map((t) => t.product.trim());
+    if (names.some((n) => !n)) return "Every price tab needs a name";
+    if (new Set(names).size !== names.length) return "Price tab names must be different";
+    return undefined;
+  }
+
   function validate(): FieldErrors {
     const errs: FieldErrors = {};
     if (!name.trim()) errs.name = "Attraction name is required";
+    const priceTabsMsg = priceTabsError();
+    if (priceTabsMsg) errs.priceTabs = priceTabsMsg;
     // A child inherits country/city/coordinates from its parent — only required directly
     // when there's no parent to inherit them from (mirrors the backend rule).
     if (!country && !parentAttractionId) errs.country = "Country is required";
@@ -355,10 +370,14 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
   }, [selectedTypes]);
 
   async function handleSave() {
-    const allTouched = { name: true, country: true, types: true, websiteUrl: true };
+    const allTouched = { name: true, country: true, types: true, websiteUrl: true, priceTabs: true };
     setTouched(allTouched);
     const errs = validate();
     setErrors(errs);
+    if (errs.priceTabs) {
+      setPriceOpen(true);
+      setTimeout(() => document.getElementById("error-price-tabs")?.scrollIntoView({ block: "center" }), 50);
+    }
     if (errs.types) {
       // Type lives in a collapsed section; open it and bring the message into view so the
       // missing required field is visible instead of Save doing nothing.
@@ -1107,7 +1126,7 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
           AddResidenceModal within the trip, not here. One shared currency for every tier;
           exactly one tier is the "primary" rate shown wherever a single price is displayed. */}
       {!isEditingResidence && (
-        <details className={styles.sectionDetails}>
+        <details className={styles.sectionDetails} open={priceOpen} onToggle={(e) => setPriceOpen(e.currentTarget.open)}>
           <summary className={styles.sectionSummary}>
             <Wallet size={14} aria-hidden="true" />
             Price
@@ -1124,6 +1143,13 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
                 onPrimaryChange={setPrimaryCell}
                 currency={currency}
               />
+              {/* Computed live (not from `errors`) so renaming a tab clears it immediately. */}
+              {touched.priceTabs && priceTabsError() && (
+                <p id="error-price-tabs" className={styles.errorMsg} role="alert">
+                  <AlertCircle size={12} aria-hidden="true" />
+                  {priceTabsError()}
+                </p>
+              )}
             </div>
           </div>
         </details>
