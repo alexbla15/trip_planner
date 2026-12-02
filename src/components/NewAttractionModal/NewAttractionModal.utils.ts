@@ -9,7 +9,11 @@ export function nextDraftId(prefix: string): string {
   return `${prefix}-${Date.now()}-${draftIdCounter}`;
 }
 
-export function emptyPriceTab(product = ""): PriceTabDraft {
+/** Default name for every new price tab (including the first). The user can rename it,
+ *  but a tab must end up with a non-empty, unique name before the attraction can save. */
+export const DEFAULT_PRICE_TAB_NAME = "Prices";
+
+export function emptyPriceTab(product = DEFAULT_PRICE_TAB_NAME): PriceTabDraft {
   const columnId = nextDraftId("col");
   return {
     id: nextDraftId("tab"),
