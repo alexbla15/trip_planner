@@ -30,11 +30,31 @@ export async function getExploreItems(): Promise<unknown[]> {
 // token is optional (Explore works for anonymous visitors) but must be sent when present —
 // otherwise the server treats the caller as anonymous and every result's isVisited comes
 // back false regardless of what's actually saved, even for a logged-in user.
+// A city can hold more attractions than the server's single-page city cap (100), and the
+// Explore city view filters verified/visited/used client-side, so a single page can silently
+// drop matches (e.g. Budapest has 135 attractions; a row past the 100th by name never
+// reached the client). Paginates through all pages, same approach as getAttractionsByCountry.
 export async function getAttractionsByCity(city: string, token?: string | null): Promise<unknown[]> {
-  const res = await fetch(`/api/attractions?city=${encodeURIComponent(city)}&includeHidden=true`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
-  return parseOrThrow<unknown[]>(res);
+  const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+  const fetchPage = async (skip: number) => {
+    const res = await fetch(
+      `/api/attractions?city=${encodeURIComponent(city)}&includeHidden=true&skip=${skip}`,
+      { headers }
+    );
+    const total = Number(res.headers.get("X-Total-Count") ?? "0");
+    const limit = Number(res.headers.get("X-Limit") ?? "0") || 20;
+    const page = await parseOrThrow<unknown[]>(res);
+    return { page, total, limit };
+  };
+
+  const first = await fetchPage(0);
+  if (first.page.length === 0 || first.limit >= first.total) return first.page;
+
+  const remainingSkips: number[] = [];
+  for (let skip = first.limit; skip < first.total; skip += first.limit) remainingSkips.push(skip);
+
+  const rest = await Promise.all(remainingSkips.map((skip) => fetchPage(skip)));
+  return [...first.page, ...rest.flatMap((r) => r.page)];
 }
 
 // A bare country-only search is capped at 300 results per page server-side (see
