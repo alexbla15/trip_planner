@@ -192,7 +192,7 @@ export interface NewAttractionModalProps {
   prefillCountry?: string;
   /** Same as `prefillCountry`, for the city field. */
   prefillCity?: string;
-  /** When provided, the modal enters edit mode — all fields pre-filled, title changes to "Edit Attraction". */
+  /** When provided, the modal enters edit mode — all fields pre-filled, title changes to `Edit "<saved name>"`. */
   initialData?: AttractionFormData;
   /** When provided (and `initialData` is not), pre-fills just the location — e.g. from a
    *  dropped map pin — while keeping the modal in create mode ("New Attraction"). Triggers

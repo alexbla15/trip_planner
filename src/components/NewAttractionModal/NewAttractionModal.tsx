@@ -554,7 +554,7 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
       header={
         <h2 id={HEADING_ID} className={styles.title}>
           <MapPin size={18} aria-hidden="true" className={styles.titleIcon} />
-          {isEditMode ? "Edit Attraction" : "New Attraction"}
+          {isEditMode ? `Edit "${initialData?.name?.trim() || "Attraction"}"` : "New Attraction"}
         </h2>
       }
       footer={
