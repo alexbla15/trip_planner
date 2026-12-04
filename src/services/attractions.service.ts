@@ -100,10 +100,8 @@ export async function getAttractionsByCountry(
 
 /** Max pages of the world-view grid requested at once after the first page. Firing every
  *  remaining page in parallel made each request ~4x slower on the deployed server (≈2s alone,
- *  7–9s when all 16 pages of the 4,532-attraction catalogue ran together). The server now
- *  returns 1,000-row pages for this query (≈5 pages total), so 4 remaining pages fit in one
- *  parallel wave. */
-const ALL_ATTRACTIONS_PAGE_CONCURRENCY = 4;
+ *  7–9s when all 16 pages of the 4,532-attraction catalogue ran together). */
+const ALL_ATTRACTIONS_PAGE_CONCURRENCY = 3;
 
 // World-view grid needs every attraction with no country scope at all — same
 // pagination approach as getAttractionsByCountry, just without the country param.

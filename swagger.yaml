@@ -1674,13 +1674,13 @@ paths:
           schema:
             type: boolean
             example: true
-          description: Explore's world-view grid — lists every attraction with no country/city/type scope. Satisfies the scope requirement on its own. Returns up to 1000 results per page.
+          description: Explore's world-view grid — lists every attraction with no country/city/type scope. Satisfies the scope requirement on its own. Returns up to 300 results per page.
         - name: limit
           in: query
           required: false
           schema:
             type: integer
-          description: Page size — capped at the default per-query-shape limit (20 for a bare country search, 100 for a city search, 200 for a type search, 1000 for an `all` world-view search, 300 for any other country-scoped search); cannot request more than that cap.
+          description: Page size — capped at the default per-query-shape limit (20 for a bare country search, 100 for a city search, 200 for a type search); cannot request more than that cap.
       responses:
         '200':
           description: |

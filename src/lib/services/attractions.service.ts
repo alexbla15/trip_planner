@@ -151,10 +151,7 @@ export async function searchAttractions(
   // wants every attraction in one or two round trips, not a typeahead-sized trickle — a
   // country query WITH `q` is still the search-modal typeahead (AttractionSearchModal),
   // which keeps the low 20 cap on purpose.
-  // The world-view grid (`all`, no country) pages through the whole catalogue, so it gets a
-  // bigger page: each request has a large fixed cost on the deployed server, and 300-row pages
-  // meant ~16 round trips for ~4.5k attractions. Country-level and everything else keep 300.
-  const cap = city?.trim() ? 100 : type?.trim() ? 200 : q?.trim() ? 20 : all && !country?.trim() ? 1000 : 300;
+  const cap = city?.trim() ? 100 : type?.trim() ? 200 : q?.trim() ? 20 : 300;
   const skip = Math.max(0, params.skip ?? 0);
   const limit = Math.min(Math.max(1, params.limit ?? cap), cap);
 
