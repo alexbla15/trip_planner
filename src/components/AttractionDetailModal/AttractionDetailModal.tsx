@@ -711,8 +711,13 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                     {attraction.city ? (
                       <>
                         <CountryFlag country={attraction.country} className={styles.inlineFlag} />
-                        {attraction.city}
-                        {attraction.country && <span className={styles.srOnly}>, {attraction.country}</span>}
+                        <span className={styles.placeCity}>{attraction.city}</span>
+                        {attraction.country && (
+                          <>
+                            <span className={styles.placeSep} aria-hidden="true">·</span>
+                            <span className={styles.placeCountry}>{attraction.country}</span>
+                          </>
+                        )}
                       </>
                     ) : (
                       attraction.country
@@ -828,8 +833,13 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                     {attraction.city ? (
                       <>
                         <CountryFlag country={attraction.country} className={styles.inlineFlag} />
-                        {attraction.city}
-                        {attraction.country && <span className={styles.srOnly}>, {attraction.country}</span>}
+                        <span className={styles.placeCity}>{attraction.city}</span>
+                        {attraction.country && (
+                          <>
+                            <span className={styles.placeSep} aria-hidden="true">·</span>
+                            <span className={styles.placeCountry}>{attraction.country}</span>
+                          </>
+                        )}
                       </>
                     ) : (
                       attraction.country
