@@ -707,8 +707,16 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                     <LocationViewMap lat={attraction.coordinates.lat} lng={attraction.coordinates.lng} />
                   </div>
                   <p className={styles.locationCaption}>
-                    <MapPin size={11} aria-hidden="true" />
-                    {attraction.city}{attraction.city && attraction.country ? ", " : ""}<CountryFlag country={attraction.country} className={styles.inlineFlag} />{attraction.country}
+                    {!attraction.country && <MapPin size={11} aria-hidden="true" />}
+                    {attraction.city ? (
+                      <>
+                        <CountryFlag country={attraction.country} className={styles.inlineFlag} />
+                        {attraction.city}
+                        {attraction.country && <span className={styles.srOnly}>, {attraction.country}</span>}
+                      </>
+                    ) : (
+                      attraction.country
+                    )}
                     <span className={styles.locationCoords}>
                       {attraction.coordinates.lat.toFixed(5)}, {attraction.coordinates.lng.toFixed(5)}
                     </span>
@@ -811,21 +819,22 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
 
             {/* City/Country: already shown in the map caption below when coordinates exist — only
                 shown here as a fallback so the info isn't lost when there's no map. */}
-            {!isFlight && !attraction.coordinates && (
-              <div className={styles.infoItem}>
+            {!isFlight && !attraction.coordinates && (attraction.city || attraction.country) && (
+              <div className={`${styles.infoItem} ${styles.infoItemWide}`}>
                 <span className={styles.infoIconBubble}><Building2 size={15} aria-hidden="true" /></span>
                 <span className={styles.infoText}>
-                  <span className={styles.infoLabel}>City</span>
-                  <span className={styles.infoValue}>{attraction.city}</span>
-                </span>
-              </div>
-            )}
-            {!isFlight && !attraction.coordinates && (
-              <div className={styles.infoItem}>
-                <span className={styles.infoIconBubble}><Globe size={15} aria-hidden="true" /></span>
-                <span className={styles.infoText}>
-                  <span className={styles.infoLabel}>Country</span>
-                  <span className={styles.infoValue}><CountryFlag country={attraction.country} className={styles.inlineFlag} />{attraction.country}</span>
+                  <span className={styles.infoLabel}>Location</span>
+                  <span className={styles.infoValue}>
+                    {attraction.city ? (
+                      <>
+                        <CountryFlag country={attraction.country} className={styles.inlineFlag} />
+                        {attraction.city}
+                        {attraction.country && <span className={styles.srOnly}>, {attraction.country}</span>}
+                      </>
+                    ) : (
+                      attraction.country
+                    )}
+                  </span>
                 </span>
               </div>
             )}
