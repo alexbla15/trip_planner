@@ -98,15 +98,25 @@ export async function getAttractionsByCountry(
   return [...first.page, ...rest.flatMap((r) => r.page)];
 }
 
+/** Max pages of the world-view grid requested at once after the first page. Firing every
+ *  remaining page in parallel made each request ~4x slower on the deployed server (≈2s alone,
+ *  7–9s when all 16 pages of the 4,532-attraction catalogue ran together). The server now
+ *  returns 1,000-row pages for this query (≈5 pages total), so 4 remaining pages fit in one
+ *  parallel wave. */
+const ALL_ATTRACTIONS_PAGE_CONCURRENCY = 4;
+
 // World-view grid needs every attraction with no country scope at all — same
 // pagination approach as getAttractionsByCountry, just without the country param.
+// `signal` aborts in-flight page requests (e.g. when the caller re-runs with a new token),
+// so a superseded fetch stops competing with the current one for the server.
 export async function getAllAttractions(
   token?: string | null,
   onPage?: (page: unknown[]) => void,
+  signal?: AbortSignal,
 ): Promise<unknown[]> {
   const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
   const fetchPage = async (skip: number) => {
-    const res = await fetch(`/api/attractions?all=true&includeHidden=true&skip=${skip}`, { headers });
+    const res = await fetch(`/api/attractions?all=true&includeHidden=true&skip=${skip}`, { headers, signal });
     const total = Number(res.headers.get("X-Total-Count") ?? "0");
     const limit = Number(res.headers.get("X-Limit") ?? "0") || 20;
     const page = await parseOrThrow<unknown[]>(res);
@@ -120,8 +130,18 @@ export async function getAllAttractions(
   const remainingSkips: number[] = [];
   for (let skip = first.limit; skip < first.total; skip += first.limit) remainingSkips.push(skip);
 
-  const rest = await Promise.all(
-    remainingSkips.map((skip) => fetchPage(skip).then((r) => { onPage?.(r.page); return r; }))
+  const rest: { page: unknown[] }[] = new Array(remainingSkips.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < remainingSkips.length) {
+      const i = next++;
+      const r = await fetchPage(remainingSkips[i]);
+      onPage?.(r.page);
+      rest[i] = r;
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(ALL_ATTRACTIONS_PAGE_CONCURRENCY, remainingSkips.length) }, worker)
   );
   return [...first.page, ...rest.flatMap((r) => r.page)];
 }

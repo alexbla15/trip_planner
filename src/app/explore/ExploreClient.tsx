@@ -314,6 +314,9 @@ export function ExploreClient() {
     setPageError(null);
     let cancelled = false;
     let firstPage = true;
+    // Aborted on cleanup so a superseded run (e.g. token flipping from null once auth
+    // hydrates) doesn't keep its remaining pages loading alongside the new run's.
+    const controller = new AbortController();
     getAllAttractions(token, (page) => {
       if (cancelled) return;
       const items = page as Attraction[];
@@ -324,11 +327,11 @@ export function ExploreClient() {
       } else {
         setWorldAttractions((prev) => [...prev, ...items]);
       }
-    })
+    }, controller.signal)
       .then(() => { if (!cancelled) setWorldAttractionsLoaded(true); })
       .catch(() => { if (!cancelled) setPageError("Couldn't load attractions. Please try again."); })
       .finally(() => { if (!cancelled) setAttractionsLoading(false); });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [selectedCountry, selectedCity, viewMode, worldAttractionsLoaded, token, selectedCategories, selectedTypes, selectedFoodStyles, selectedShopStyles]);
 
   // Per-city attraction counts matching the active category/type/foodStyle/shopStyle
