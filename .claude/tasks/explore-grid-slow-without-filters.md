@@ -55,3 +55,19 @@ app, with no regression to filtering, pagination, or the map view.
 - Next step needed: a DevTools Network timing of the deployed Explore grid (first
   `/api/attractions?all=true` TTFB and duration, and when cards first paint), or permission to run
   a read-only `explain()` on the `attractions` collection.
+
+## Attempted fixes (developer)
+- Read-only `explain()` on production `attractions` (approved by user): a bare unfiltered
+  `find` takes ~140 ms and the `{city,name,_id}` sort is a COLLSCAN + in-memory SORT over 4,532
+  docs at ~5 ms. The DB query and the missing index are NOT the cause; an index change is not needed.
+- Parallel burst measured against deployed: 16 page requests together → 7–9 s each (vs ~2 s alone).
+- Tried 1,000-row pages for `all=true`: first page slowed to ~3.5 s and each page took 3–6 s.
+  Reverted (commit d62c06b). Deployed page size is back to 300, first page ~2 s.
+- Kept in commits 1f89da9 and d62c06b: the world-grid page pool (3 in flight) and cancellation of
+  superseded world-grid requests (AbortController on effect cleanup).
+
+## Status
+Not verified as fixed. The measured costs do not account for a 13 s wait on their own, so the remaining
+time is probably spent in the browser (the cities request, auth hydration, or rendering).
+Needed from user: DevTools Network timeline for the deployed Explore page with no filters (time to
+first `/api/attractions?all=true` response, and when cards first paint).
