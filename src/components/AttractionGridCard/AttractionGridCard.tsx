@@ -17,6 +17,7 @@ import { ATTRACTIONS_PAGE_SIZE } from "@/config/ui";
 import type { Attraction } from "@/types/attraction";
 import styles from "./AttractionGridCard.module.css";
 import type { AttractionGridCardProps } from "./AttractionGridCard.types";
+import { toGridCardPhotoUrl } from "./AttractionGridCard.utils";
 
 export function AttractionGridCard({ attraction, onClick, currentUserId, token, onAddToTrip, onEdit, onDelete, onBrandDeleted }: AttractionGridCardProps) {
   const { findType } = useAttractionTypes();
@@ -30,11 +31,12 @@ export function AttractionGridCard({ attraction, onClick, currentUserId, token, 
   const effectivePhotoUrl = attraction.ownPhotoUrl || linkedBrand?.photoUrl || (brandsLoading ? attraction.photoUrl : undefined);
   // A nested attraction (e.g. a specific ride inside a theme park) often has no photo of
   // its own — fall back to the parent's photo rather than showing the generic icon tile.
-  const displayPhotoUrl = effectivePhotoUrl?.startsWith("http")
+  const rawPhotoUrl = effectivePhotoUrl?.startsWith("http")
     ? effectivePhotoUrl
     : attraction.parentAttractionPhotoUrl?.startsWith("http")
       ? attraction.parentAttractionPhotoUrl
       : undefined;
+  const displayPhotoUrl = rawPhotoUrl ? toGridCardPhotoUrl(rawPhotoUrl) : undefined;
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   // A URL that failed to load is treated as "no photo" so the icon tile shows instead of an
   // endless skeleton. Keyed on the URL itself, so a changed photo gets a fresh attempt.
