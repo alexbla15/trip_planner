@@ -12,6 +12,7 @@ import { getVisitedIdSet, isAttractionVisited } from "@/lib/services/visited.ser
 import { getUsedInTripsMap, getUsedInTripNames } from "@/lib/services/usedInTrips.service";
 import { getParentNameMap, getParentName, getParentPhotoMap, getParentPhoto, getChildCountMap, getChildCount, resolveParentLink } from "@/lib/services/nestedAttractions.service";
 import { getBrandMap, getBrand, resolveBrandLink } from "@/lib/services/brands.service";
+import { attractionTypeMatch } from "@/lib/services/attractionTypeFilter.service";
 import type { JwtPayload } from "@/lib/auth";
 import type { Attraction as AttractionShape, OpeningHours } from "@/types/attraction";
 
@@ -135,7 +136,7 @@ export async function searchAttractions(
   if (type?.trim()) {
     const typeDoc = await AttractionType.findOne({ name: type.trim() }).select("_id");
     if (!typeDoc) return { items: [], total: 0, skip: 0, limit: 0 };
-    filter.types = typeDoc._id;
+    Object.assign(filter, await attractionTypeMatch([typeDoc._id]));
   }
   if (ownerId?.trim()) {
     filter.ownerId = ownerId.trim();

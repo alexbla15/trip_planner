@@ -470,6 +470,10 @@ components:
               example: 12.4922
         types:
           type: array
+          description: >
+            Effective type names. For a brand-linked attraction whose brand defines its own
+            types, these are the brand's types alone (the attraction's own stored types are
+            not shown or used). Otherwise, the attraction's own types.
           items:
             type: string
           example: ["Museum", "Historical Site"]
@@ -1648,7 +1652,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Filter by attraction type name. Satisfies the country/city requirement on its own (e.g. for a category drill-down list). Returns up to 200 results.
+          description: Filter by attraction type name. Matches an attraction's effective types — a brand-linked attraction whose brand defines its own types matches on the brand's types, any other attraction on its own stored types. Satisfies the country/city requirement on its own (e.g. for a category drill-down list). Returns up to 200 results.
         - name: ownerId
           in: query
           required: false
@@ -1733,8 +1737,30 @@ paths:
         not-visited and not-used-in-a-trip (verified is unaffected by auth). A nested
         attraction with no coordinates of its own falls back to its parent's coordinates
         for grouping/plotting purposes (read-time only — never written back).
+        Type filters match an attraction's effective types: a brand-linked attraction whose
+        brand defines its own types matches on the brand's types; any other attraction
+        matches on its own stored types.
       tags: [Attractions]
       security: []
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated attraction category names. Narrows cities to attractions whose types belong to these categories.
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated attraction type names. Narrows cities to attractions with these types (see the description above for brand-linked attractions).
+        - name: foodStyle
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated food style names. Narrows cities to attractions with these food styles.
       responses:
         '200':
           description: City list with centroid coordinates and attraction counts
