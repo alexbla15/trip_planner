@@ -197,26 +197,19 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attraction?._id]);
 
-  // A related attraction opened from this card stacks on top of it, the same way the brand
-  // card does — closing that one reveals this card again.
-  const [stackedAttraction, setStackedAttraction] = useState<Attraction | null>(null);
-
-  useEffect(() => { setStackedAttraction(null); }, [attraction?._id]);
-
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === "Escape") onClose();
   }, [onClose]);
 
-  // Only the topmost card listens for Escape, so one press closes one layer, not the stack.
   useEffect(() => {
-    if (!attraction || stackedAttraction) return;
+    if (!attraction) return;
     document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
     };
-  }, [attraction, stackedAttraction, handleKeyDown]);
+  }, [attraction, handleKeyDown]);
 
   if (!mounted || !attraction) return null;
 
@@ -317,12 +310,14 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
   const pricePivot = priceTabs.length > 0 ? buildPricePivot(priceTabs[activeTab].tiers) : null;
 
 
+  // Opens the parent through the caller's own navigation, same as child and sibling rows — so the
+  // parent is shown with the caller's edit/delete permissions for that attraction.
   function handleOpenParent(e: React.MouseEvent) {
     e.stopPropagation();
     if (!attraction || !attraction.parentAttractionId || !onNavigateToAttraction || parentLoading) return;
     setParentLoading(true);
     getAttraction(attraction.parentAttractionId)
-      .then((parent) => setStackedAttraction(parent as Attraction))
+      .then((parent) => onNavigateToAttraction(parent as Attraction))
       .finally(() => setParentLoading(false));
   }
 
@@ -533,7 +528,7 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                             className={`${styles.childRow} ${styles.childRowButton}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setStackedAttraction(child);
+                              onNavigateToAttraction(child);
                             }}
                             aria-label={`View details for ${child.name}`}
                           >
@@ -611,7 +606,7 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                             className={`${styles.childRow} ${styles.childRowButton}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setStackedAttraction(other);
+                              onNavigateToAttraction(other);
                             }}
                             aria-label={`View details for ${other.name}`}
                           >
@@ -696,7 +691,7 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
                     <NearbyAttractionsMap
                       origin={attraction}
                       results={nearbyResults}
-                      onSelect={(a) => setStackedAttraction(a)}
+                      onSelect={(a) => onNavigateToAttraction?.(a)}
                     />
                   </div>
                   <p className={styles.hint}>{nearbyResults.length} found — click a pin to view it</p>
@@ -1099,13 +1094,6 @@ export function AttractionDetailModal({ attraction, onClose, onEditTime, canEdit
   return (
     <>
       {createPortal(modal, document.body)}
-      {stackedAttraction && (
-        <AttractionDetailModal
-          attraction={stackedAttraction}
-          onClose={() => setStackedAttraction(null)}
-          onNavigateToAttraction={setStackedAttraction}
-        />
-      )}
       {attraction.brandId && (
         <BrandModal
           isOpen={brandModalOpen}
