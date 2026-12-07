@@ -331,18 +331,19 @@ export function formatAttraction(
         ),
     // Deleted FoodStyle docs leave a dangling ref that populate() resolves to null —
     // filter those out rather than rendering a stringified ObjectId/"null".
-    foodStyles: (doc.foodStyles?.length ?? 0) > 0
-      ? ((doc.foodStyles as unknown[]) ?? [])
+    // Same brand-first rule as `types` above.
+    foodStyles: brand?.foodStyleNames?.length
+      ? brand.foodStyleNames
+      : ((doc.foodStyles as unknown[]) ?? [])
           .filter((f) => f && typeof f === "object" && "name" in (f as Record<string, unknown>))
-          .map((f) => (f as { name: string }).name)
-      : (brand?.foodStyleNames ?? []),
+          .map((f) => (f as { name: string }).name),
     // Deleted ShopStyle docs leave a dangling ref that populate() resolves to null —
     // filter those out rather than rendering a stringified ObjectId/"null".
-    shopStyles: (doc.shopStyles?.length ?? 0) > 0
-      ? ((doc.shopStyles as unknown[]) ?? [])
+    shopStyles: brand?.shopStyleNames?.length
+      ? brand.shopStyleNames
+      : ((doc.shopStyles as unknown[]) ?? [])
           .filter((f) => f && typeof f === "object" && "name" in (f as Record<string, unknown>))
-          .map((f) => (f as { name: string }).name)
-      : (brand?.shopStyleNames ?? []),
+          .map((f) => (f as { name: string }).name),
     durationValue: doc.durationValue,
     durationUnit: doc.durationUnit,
     // price/notes prefer a per-trip schedule override for the same reason as

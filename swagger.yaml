@@ -484,8 +484,17 @@ components:
           description: >
             Admin-managed food style names (e.g. "Sushi", "Fast Food") — only meaningful
             for dining-type attractions. Referenced by id internally, so renaming a food
-            style in /admin is reflected here automatically.
+            style in /admin is reflected here automatically. For a brand-linked attraction
+            whose brand defines food styles, these are the brand's alone.
           example: ["Sushi", "Fast Food"]
+        shopStyles:
+          type: array
+          items:
+            type: string
+          description: >
+            Admin-managed shop style names. For a brand-linked attraction whose brand
+            defines shop styles, these are the brand's alone.
+          example: ["Fashion"]
         durationValue:
           type: string
           example: "2"
@@ -708,7 +717,14 @@ components:
           description: >
             Admin-managed food style names. Only meaningful for dining-type attractions;
             names not matching an existing FoodStyle are silently ignored (no validation
-            error), mirroring how `types` resolves names to ids.
+            error), mirroring how `types` resolves names to ids. Ignored for a brand-linked
+            attraction whose brand defines food styles (the brand supplies them alone).
+        shopStyles:
+          type: array
+          items: { type: string }
+          description: >
+            Admin-managed shop style names. Ignored for a brand-linked attraction whose
+            brand defines shop styles (the brand supplies them alone).
         durationValue:
           type: string
         durationUnit:
@@ -1760,7 +1776,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Comma-separated food style names. Narrows cities to attractions with these food styles.
+          description: Comma-separated food style names. Narrows cities to attractions with these food styles, using the same brand-first rule as types (a brand-linked attraction whose brand defines food styles matches on the brand's styles).
       responses:
         '200':
           description: City list with centroid coordinates and attraction counts

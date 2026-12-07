@@ -12,7 +12,8 @@ import { getVisitedIdSet, isAttractionVisited } from "@/lib/services/visited.ser
 import { getUsedInTripsMap, getUsedInTripNames } from "@/lib/services/usedInTrips.service";
 import { getParentNameMap, getParentName, getParentPhotoMap, getParentPhoto, getChildCountMap, getChildCount, resolveParentLink } from "@/lib/services/nestedAttractions.service";
 import { getBrandMap, getBrand, resolveBrandLink } from "@/lib/services/brands.service";
-import { attractionTypeMatch } from "@/lib/services/attractionTypeFilter.service";
+import { attractionFieldMatch } from "@/lib/services/attractionTypeFilter.service";
+import type { IBrand } from "@/models/Brand";
 import type { JwtPayload } from "@/lib/auth";
 import type { Attraction as AttractionShape, OpeningHours } from "@/types/attraction";
 
@@ -136,7 +137,7 @@ export async function searchAttractions(
   if (type?.trim()) {
     const typeDoc = await AttractionType.findOne({ name: type.trim() }).select("_id");
     if (!typeDoc) return { items: [], total: 0, skip: 0, limit: 0 };
-    Object.assign(filter, await attractionTypeMatch([typeDoc._id]));
+    Object.assign(filter, await attractionFieldMatch("types", [typeDoc._id]));
   }
   if (ownerId?.trim()) {
     filter.ownerId = ownerId.trim();
@@ -356,10 +357,10 @@ export async function createAttraction(payload: JwtPayload, body: CreateAttracti
       coordinates: resolvedCoordinates,
       parentAttractionId: parent?._id ?? null,
       brandId: brand?._id ?? null,
-      // A brand that defines its own types supplies them alone — don't copy them onto the attraction.
+      // A brand that defines its own types/styles supplies them alone — don't copy them onto the attraction.
       types: brand?.types?.length ? [] : typeIds,
-      foodStyles: foodStyleIds,
-      shopStyles: shopStyleIds,
+      foodStyles: brand?.foodStyles?.length ? [] : foodStyleIds,
+      shopStyles: brand?.shopStyles?.length ? [] : shopStyleIds,
       durationValue: durationValue || undefined,
       durationUnit: durationUnit || undefined,
       price: normalizedTiers ? normalizedTiers.primaryAmount : (price ?? null),
@@ -482,16 +483,15 @@ export async function updateAttraction(
   // Brand link: `null` explicitly clears it, `undefined` (key absent) leaves it untouched.
   // Unlike the parent link above, this never writes onto any other field — it's a pure
   // fallback-only default, so there's nothing to "re-apply" when it's cleared.
-  // True when this request links a brand that defines its own types — those types are never
-  // stored on the attraction (the brand supplies them alone).
-  let linkedBrandHasTypes = false;
+  // The brand this request links, if any. A brand that defines its own types/styles supplies
+  // them alone, so those values are never stored on the attraction (see the blocks below).
+  let linkedBrand: IBrand | null = null;
   if (body.brandId !== undefined) {
     if (body.brandId === null) {
       attraction.brandId = null;
     } else {
-      const brand = await resolveBrandLink(body.brandId as string);
-      attraction.brandId = brand._id as IAttraction["brandId"];
-      linkedBrandHasTypes = (brand.types?.length ?? 0) > 0;
+      linkedBrand = await resolveBrandLink(body.brandId as string);
+      attraction.brandId = linkedBrand._id as IAttraction["brandId"];
     }
   }
 
@@ -509,21 +509,21 @@ export async function updateAttraction(
   // blocks this client-side; this is the server-side backstop). Skipped only when the
   // attraction was ALREADY brand-linked before this request — the request that does the
   // initial linking still applies the brand's own default types normally.
-  if (body.types && !wasAlreadyBrandLinked && !linkedBrandHasTypes) {
+  if (body.types && !wasAlreadyBrandLinked && !linkedBrand?.types?.length) {
     const names = body.types as string[];
     const typeDocs = await AttractionType.find({ name: { $in: names } }).select("_id");
     attraction.types = typeDocs.map((d) => d._id) as unknown as IAttraction["types"];
   }
   // Same brand-lock rule as types above — food/shop styles are the brand's own default
   // once linked, not independently editable on top of that.
-  if (body.foodStyles !== undefined && !wasAlreadyBrandLinked) {
+  if (body.foodStyles !== undefined && !wasAlreadyBrandLinked && !linkedBrand?.foodStyles?.length) {
     const names = body.foodStyles as string[];
     const foodStyleDocs = names.length
       ? await FoodStyle.find({ name: { $in: names } }).select("_id")
       : [];
     attraction.foodStyles = foodStyleDocs.map((d) => d._id) as unknown as IAttraction["foodStyles"];
   }
-  if (body.shopStyles !== undefined && !wasAlreadyBrandLinked) {
+  if (body.shopStyles !== undefined && !wasAlreadyBrandLinked && !linkedBrand?.shopStyles?.length) {
     const names = body.shopStyles as string[];
     const shopStyleDocs = names.length
       ? await ShopStyle.find({ name: { $in: names } }).select("_id")

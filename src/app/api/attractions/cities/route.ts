@@ -10,7 +10,7 @@ import { corsPreflight } from "@/lib/cors";
 import { getUserFromRequest } from "@/lib/auth";
 import { getVisitedIdSet } from "@/lib/services/visited.service";
 import { getUsedInTripIdSet } from "@/lib/services/usedInTrips.service";
-import { attractionTypeMatch } from "@/lib/services/attractionTypeFilter.service";
+import { attractionFieldMatch } from "@/lib/services/attractionTypeFilter.service";
 
 export const OPTIONS = corsPreflight;
 
@@ -97,7 +97,7 @@ export const GET = withApiHandler("GET /api/attractions/cities", async (req: Req
   ];
 
   if (categoryTypeIds.length > 0) {
-    pipeline.push({ $match: await attractionTypeMatch(categoryTypeIds) });
+    pipeline.push({ $match: await attractionFieldMatch("types", categoryTypeIds) });
   } else if (categoryNames.length > 0) {
     // Category name(s) given but resolved to zero types (typo/unknown category) — match
     // nothing, not everything, so the filter behaves predictably rather than silently
@@ -105,12 +105,12 @@ export const GET = withApiHandler("GET /api/attractions/cities", async (req: Req
     pipeline.push({ $match: { _id: null } });
   }
   if (selectedTypeIds.length > 0) {
-    pipeline.push({ $match: await attractionTypeMatch(selectedTypeIds) });
+    pipeline.push({ $match: await attractionFieldMatch("types", selectedTypeIds) });
   } else if (typeNames.length > 0) {
     pipeline.push({ $match: { _id: null } });
   }
   if (foodStyleIds.length > 0) {
-    pipeline.push({ $match: { foodStyles: { $in: foodStyleIds } } });
+    pipeline.push({ $match: await attractionFieldMatch("foodStyles", foodStyleIds) });
   } else if (foodStyleNames.length > 0) {
     pipeline.push({ $match: { _id: null } });
   }
