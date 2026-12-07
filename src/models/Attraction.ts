@@ -318,15 +318,17 @@ export function formatAttraction(
     region: doc.region,
     city: doc.city,
     coordinates: doc.coordinates ?? null,
-    // Own types win when set; an attraction with none of its own (the common case right
-    // after linking to a brand, before any override) falls back to the brand's defaults.
-    types: doc.types.length > 0
-      ? (doc.types as unknown[]).map((t) =>
+    // A brand-linked attraction takes its types from the brand alone — its own stored types
+    // are not shown on top of the brand's. Only when no brand resolves (no brandId, or the
+    // brand was deleted) does the attraction's own list apply, falling back to the brand's
+    // list if the brand has types but the attraction has none of its own.
+    types: brand?.typeNames?.length
+      ? brand.typeNames
+      : (doc.types as unknown[]).map((t) =>
           t && typeof t === "object" && "name" in (t as Record<string, unknown>)
             ? (t as { name: string }).name
             : String(t)
-        )
-      : (brand?.typeNames ?? []),
+        ),
     // Deleted FoodStyle docs leave a dangling ref that populate() resolves to null —
     // filter those out rather than rendering a stringified ObjectId/"null".
     foodStyles: (doc.foodStyles?.length ?? 0) > 0
