@@ -355,7 +355,8 @@ export async function createAttraction(payload: JwtPayload, body: CreateAttracti
       coordinates: resolvedCoordinates,
       parentAttractionId: parent?._id ?? null,
       brandId: brand?._id ?? null,
-      types: typeIds,
+      // A brand that defines its own types supplies them alone — don't copy them onto the attraction.
+      types: brand?.types?.length ? [] : typeIds,
       foodStyles: foodStyleIds,
       shopStyles: shopStyleIds,
       durationValue: durationValue || undefined,
@@ -480,12 +481,16 @@ export async function updateAttraction(
   // Brand link: `null` explicitly clears it, `undefined` (key absent) leaves it untouched.
   // Unlike the parent link above, this never writes onto any other field — it's a pure
   // fallback-only default, so there's nothing to "re-apply" when it's cleared.
+  // True when this request links a brand that defines its own types — those types are never
+  // stored on the attraction (the brand supplies them alone).
+  let linkedBrandHasTypes = false;
   if (body.brandId !== undefined) {
     if (body.brandId === null) {
       attraction.brandId = null;
     } else {
       const brand = await resolveBrandLink(body.brandId as string);
       attraction.brandId = brand._id as IAttraction["brandId"];
+      linkedBrandHasTypes = (brand.types?.length ?? 0) > 0;
     }
   }
 
@@ -503,7 +508,7 @@ export async function updateAttraction(
   // blocks this client-side; this is the server-side backstop). Skipped only when the
   // attraction was ALREADY brand-linked before this request — the request that does the
   // initial linking still applies the brand's own default types normally.
-  if (body.types && !wasAlreadyBrandLinked) {
+  if (body.types && !wasAlreadyBrandLinked && !linkedBrandHasTypes) {
     const names = body.types as string[];
     const typeDocs = await AttractionType.find({ name: { $in: names } }).select("_id");
     attraction.types = typeDocs.map((d) => d._id) as unknown as IAttraction["types"];
