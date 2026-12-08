@@ -6,7 +6,7 @@ import {
   useRef,
   type ChangeEvent,
 } from "react";
-import { MapPin, Clock, Calendar, ChevronDown, AlertCircle, Loader2, Tag, Globe, Building, Layers, Timer, Wallet, Check, FileText, X, Building2, Search, UtensilsCrossed, ShoppingBag, Plus, Image as ImageIcon } from "lucide-react";
+import { MapPin, Clock, Calendar, ChevronDown, AlertCircle, Loader2, Tag, Globe, Building, Layers, Timer, Wallet, Check, FileText, X, Building2, Search, UtensilsCrossed, ShoppingBag, Plus, Image as ImageIcon, Copy } from "lucide-react";
 import type {
   AttractionFormData,
   Coordinates,
@@ -41,6 +41,7 @@ import { BrandModal } from "@/components/BrandModal";
 import { renderTypeIcon } from "@/components/IconPicker";
 import { emptyPriceTab, flatPriceTiersToTabs, tabsToFlatPriceTiers } from "./NewAttractionModal.utils";
 import type { Attraction } from "@/types/attraction";
+import { getAttraction } from "@/services";
 import styles from "./NewAttractionModal.module.css";
 import mapPickerStyles from "./MapPicker.module.css";
 
@@ -103,6 +104,8 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
   const [parentAttractionId, setParentAttractionId] = useState<string | null>(null);
   const [parentAttractionName, setParentAttractionName] = useState<string | null>(null);
   const [parentPickerOpen, setParentPickerOpen] = useState(false);
+  const [copyingFromParent, setCopyingFromParent] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const handleCoordinatesChange = useReverseGeocodeAutofill({
     name,
@@ -305,6 +308,53 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
   function handleClearParent() {
     setParentAttractionId(null);
     setParentAttractionName(null);
+  }
+
+  // Copies the parent attraction's opening hours (incl. seasonal ranges and months) and its
+  // price tiers + currency into this form, replacing what's entered here. Nothing is saved
+  // until the form is submitted.
+  async function handleCopyFromParent() {
+    if (!parentAttractionId) return;
+    setCopyingFromParent(true);
+    setCopyError(null);
+    try {
+      const parent = (await getAttraction(parentAttractionId, token)) as Attraction;
+
+      const parentHours = hasOpeningHoursData(parent.openingHours)
+        ? normalizeOpeningHours(parent.openingHours)
+        : buildInitialHours();
+      setOpeningHours(parentHours);
+      setIs24h(isAllDay24h(parentHours));
+      setOpeningMonths(parent.openingMonths?.length ? parent.openingMonths : ALL_MONTHS);
+      setYearRound(isYearRound(parent.openingMonths));
+      const stamp = Date.now();
+      setSeasonalHours((parent.seasonalHours ?? []).map((entry, i) => ({
+        id: `copied-${stamp}-${i}`,
+        title: entry.title,
+        start: entry.start ?? null,
+        end: entry.end ?? null,
+        hours: normalizeOpeningHours(entry.hours),
+      })));
+
+      if (parent.prices?.length) {
+        const { tabs, primary } = flatPriceTiersToTabs(parent.prices);
+        setPriceTabs(tabs);
+        setPrimaryCell(primary);
+      } else if (parent.price != null) {
+        const { tabs, primary } = flatPriceTiersToTabs([{ label: "Regular", amount: parent.price, isPrimary: true }]);
+        setPriceTabs(tabs);
+        setPrimaryCell(primary);
+      } else {
+        const tab = emptyPriceTab();
+        setPriceTabs([tab]);
+        setPrimaryCell({ tabId: tab.id, rowId: tab.rows[0].id, columnId: tab.columns[0].id });
+      }
+      setCurrency(parent.currency ?? "USD");
+    } catch {
+      setCopyError("Couldn't load the parent attraction. Please try again.");
+    } finally {
+      setCopyingFromParent(false);
+    }
   }
 
   // Picking a brand links it — nothing else here is copied in. Types/food styles/shop
@@ -647,6 +697,20 @@ export function NewAttractionModal({ isOpen, onClose, onSave, defaultCountry, pr
               <Search size={14} aria-hidden="true" />
               Choose existing attraction…
             </button>
+          )}
+          {parentAttractionId && (
+            <>
+              <button
+                type="button"
+                className={styles.copyParentBtn}
+                onClick={handleCopyFromParent}
+                disabled={copyingFromParent}
+              >
+                <Copy size={14} aria-hidden="true" />
+                {copyingFromParent ? "Copying…" : "Copy hours & prices from parent"}
+              </button>
+              {copyError && <p className={styles.errorMsg} role="alert">{copyError}</p>}
+            </>
           )}
         </div>
       )}

@@ -656,6 +656,34 @@
   cursor: not-allowed;
 }
 
+.copyParentBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--easing-out), color var(--duration-fast) var(--easing-out);
+}
+
+.copyParentBtn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.copyParentBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .brandRow {
   display: flex;
   align-items: center;
